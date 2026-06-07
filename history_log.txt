@@ -1,0 +1,25 @@
+[2026-06-02] Completion: 0/3
+- [ ] Untitled Objective
+- [ ] Untitled Objective
+- [ ] Untitled Objective
+
+[2026-06-03] Completion: 1/3
+- [X] Relax and chiil
+- [X] Practice piano and guitar
+- [X] Go to bed before 10:30 PM
+
+[2026-06-04] Completion: 3/3
+- [X] Clean my room
+- [X] Look for things I can hide and clean
+- [X] Relax and chill
+
+[2026-06-05] Completion: 3/3
+- [X] Create the file.md for claude.ai
+- [X] Practice guitar and pano for at least 30 minutes
+- [X] Work with claude.ai
+
+[2026-06-06] Completion: 2/3
+- [X] Eat a healthy breakfast
+- [X] Pack for the night at Olek's
+- [ ] Practice guitar and piano
+

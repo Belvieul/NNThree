@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Non-Negotiable Three</title>
+  <style>
+    /* Reset & Base System */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent; /* Allows transparent rounded corners outside border limits */
+      overflow: hidden;         /* Prevents unwanted window scrollbars */
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Outer Container: Solid matte dark charcoal background with visual depth borders */
+    body {
+      padding: 24px;
+      background: #121212; /* Upgraded: Full solid opaque backing */
+      border: 1px solid rgba(255, 255, 255, 0.08); /* Stronger contrast border */
+      border-radius: 12px;
+      box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: opacity 0.3s ease; /* Enables smooth dimming transitions */
+      -webkit-app-region: drag;      /* Draggable background widget area */
+    }
+
+    /* Locked state styling (reduced opacity) */
+    body.locked-state {
+      opacity: 0.4 !important;
+    }
+
+    /* Header Region layout: holds titles, lock indicator, and controls */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      user-select: none;
+      position: relative;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      position: relative;
+      flex: 1;
+    }
+
+    /* Standard header label text */
+    .header-title {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: rgba(255, 255, 255, 0.35);
+      text-transform: uppercase;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Lock Mode overlay indicator text */
+    .lock-indicator {
+      position: absolute;
+      left: 0;
+      font-size: 8px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: #00ffcc;
+      text-transform: uppercase;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .lock-indicator.visible {
+      opacity: 0.7;
+    }
+
+    /* Header controls (history + window buttons) */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;                    /* Hidden by default */
+      transition: opacity 0.3s ease; /* Fade on header hover */
+      -webkit-app-region: no-drag;   /* Ensure buttons can capture clicks */
+    }
+
+    /* Fade controls in when hovering over the header bar */
+    .header:hover .header-right {
+      opacity: 0.7;
+    }
+
+    /* Increase controls opacity to 1.0 when hovering directly on controls */
+    .header-right:hover {
+      opacity: 1.0 !important;
+    }
+
+    .control-btn {
+      background: transparent;
+      border: none;
+      color: #ffffff;
+      font-size: 11px;
+      cursor: pointer;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .control-btn:hover {
+      color: #00ffcc;
+      background-color: rgba(255, 255, 255, 0.06);
+    }
+
+    /* Toggle History special styling */
+    .toggle-history-btn svg {
+      transition: transform 0.2s ease;
+    }
+    .toggle-history-btn:hover svg {
+      transform: scale(1.1);
+    }
+
+    /* Panels management */
+    .view-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .view-panel.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Task vertical stack */
+    .task-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px; /* Upgraded: wider gap for spatial elegance */
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      -webkit-app-region: no-drag; 
+    }
+
+    /* --- Custom Checkbox UI --- */
+    .checkbox-container {
+      display: inline-flex;
+      position: relative;
+      width: 22px;  /* Upgraded: larger size (previously 18px) */
+      height: 22px; /* Upgraded: larger size (previously 18px) */
+      cursor: pointer;
+    }
+
+    .checkbox-container input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .custom-checkbox {
+      width: 100%;
+      height: 100%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      border-radius: 5px;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .checkbox-container:hover .custom-checkbox {
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* Elastic spring keyframe animation for satisfying feel on click */
+    @keyframes scalePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    .checkbox-container input:checked + .custom-checkbox {
+      animation: scalePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: #00ffcc;
+      border-color: #00ffcc;
+    }
+
+    .checkmark {
+      width: 15px;  /* Upgraded: larger vector check (previously 12px) */
+      height: 15px; /* Upgraded: larger vector check (previously 12px) */
+      fill: none;
+      stroke: #121212;
+      stroke-width: 3.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 20;
+      stroke-dashoffset: 20;
+      transition: stroke-dashoffset 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .checkbox-container input:checked + .custom-checkbox .checkmark {
+      stroke-dashoffset: 0;
+    }
+
+    /* --- Custom Text Input & Underline Transition --- */
+    .input-wrapper {
+      position: relative;
+      flex: 1;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff; /* Upgraded: High contrast pure white */
+      font-size: 16px; /* Upgraded: Prominent input sizing (previously 14px) */
+      font-weight: 500;
+      padding: 6px 0;  /* Upgraded: taller padding */
+      outline: none;
+      transition: color 0.3s ease, opacity 0.3s ease; /* Buttery soft state changes */
+    }
+
+    input[type="text"]::placeholder {
+      color: rgba(255, 255, 255, 0.35); /* Upgraded: prominent placeholder visibility */
+      font-weight: 400;
+      transition: opacity 0.2s ease;
+    }
+
+    input[type="text"]:focus::placeholder {
+      opacity: 0.55;
+    }
+
+    /* Input focus visual border animation */
+    .input-wrapper::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 1.5px;
+      background: #00ffcc;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .input-wrapper:focus-within::after {
+      transform: scaleX(1);
+    }
+
+    /* Strike-through overlay element */
+    .strikethrough-line {
+      position: absolute;
+      left: 0;
+      top: 52%;
+      width: 0%;
+      height: 1.5px;
+      background: #00ffcc;
+      pointer-events: none;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
+    }
+
+    /* Draw the line-through across text when completed and shift colors */
+    .strikethrough-line.completed {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    input[type="text"].completed {
+      color: rgba(255, 255, 255, 0.25);
+    }
+
+    /* --- Scrollable History Log Layout --- */
+    .history-container {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-app-region: no-drag; /* Allows scrolling without triggering drags */
+    }
+
+    /* Thin, high-end scrollbars */
+    .history-container::-webkit-scrollbar {
+      width: 4px;
+    }
+    .history-container::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .history-container::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+    }
+    .history-container::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Historical Log Card Items */
+    .history-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease;
+    }
+
+    .history-card:hover {
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .history-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .history-date {
+      color: rgba(255, 255, 255, 0.6);
+      font-family: monospace;
+      font-size: 10px;
+    }
+
+    .history-score {
+      color: #00ffcc;
+      background: rgba(0, 255, 204, 0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .history-tasks {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .history-task-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .history-task-item.completed {
+      color: rgba(255, 255, 255, 0.3);
+    }
+
+    .history-check {
+      font-size: 11px;
+      width: 14px;
+      color: rgba(255, 255, 255, 0.15);
+      display: inline-block;
+      text-align: center;
+    }
+
+    .history-task-item.completed .history-check {
+      color: #00ffcc;
+    }
+
+    .history-task-text {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-task-item.completed .history-task-text {
+      text-decoration: line-through;
+    }
+
+    .no-history {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.35);
+      font-size: 13px;
+      padding: 40px 0;
+    }
+
+    /* --- Microscopic Bottom Progress Bar --- */
+    .progress-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.03);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #00ffcc;
+      box-shadow: 0 0 6px #00ffcc;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Zone -->
+  <div class="header">
+    <div class="header-left">
+      <span class="header-title" id="viewTitle">Non-Negotiable Three</span>
+      <span class="lock-indicator" id="lockIndicator">Locked (Ctrl+Shift+L to unlock)</span>
+    </div>
+    <div class="header-right">
+      <!-- Toggle History list button -->
+      <button class="control-btn toggle-history-btn" id="toggleHistoryBtn" title="Toggle History Log" onclick="toggleHistoryView()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+      </button>
+      <button class="control-btn" title="Minimize" onclick="window.electronAPI.minimizeWindow()">─</button>
+      <button class="control-btn" title="Close" onclick="window.electronAPI.closeWindow()">✕</button>
+    </div>
+  </div>
+  
+  <!-- Today Panel: Execution Grid of 3 Tasks -->
+  <div id="todayView" class="view-panel active">
+    <div class="task-container">
+      
+      <!-- Task Item 1: Prompt 1 -->
+      <div class="task-item">
+        <label class="checkbox-container">
+          <input type="checkbox" id="check1" onchange="saveState()">
+          <span class="custom-checkbox">
+            <svg class="checkmark" viewBox="0 0 24 24">
+              <path d="M4 12l6 6L20 6" />
+            </svg>
+          </span>
+        </label>
+        <div class="input-wrapper">
+          <input type="text" id="text1" placeholder="What is essential today?" oninput="saveState()">
+          <span class="strikethrough-line" id="strike1"></span>
+        </div>
+      </div>
+
+      <!-- Task Item 2: Prompt 2 -->
+      <div class="task-item">
+        <label class="checkbox-container">
+          <input type="checkbox" id="check2" onchange="saveState()">
+          <span class="custom-checkbox">
+            <svg class="checkmark" viewBox="0 0 24 24">
+              <path d="M4 12l6 6L20 6" />
+            </svg>
+          </span>
+        </label>
+        <div class="input-wrapper">
+          <input type="text" id="text2" placeholder="Your top priority..." oninput="saveState()">
+          <span class="strikethrough-line" id="strike2"></span>
+        </div>
+      </div>
+
+      <!-- Task Item 3: Prompt 3 -->
+      <div class="task-item">
+        <label class="checkbox-container">
+          <input type="checkbox" id="check3" onchange="saveState()">
+          <span class="custom-checkbox">
+            <svg class="checkmark" viewBox="0 0 24 24">
+              <path d="M4 12l6 6L20 6" />
+            </svg>
+          </span>
+        </label>
+        <div class="input-wrapper">
+          <input type="text" id="text3" placeholder="One final push..." oninput="saveState()">
+          <span class="strikethrough-line" id="strike3"></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- History Panel: Timeline list of previous entries -->
+  <div id="historyView" class="view-panel">
+    <div class="history-container" id="historyContent">
+      <!-- Renders dynamic history logs -->
+    </div>
+  </div>
+
+  <!-- Bottom linear progress indicator -->
+  <div class="progress-bar" id="progressBar">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <script>
+    let showingHistory = false;
+
+    /**
+     * Toggles layout displays between Today's list and History Log viewer
+     */
+    function toggleHistoryView() {
+      const todayView = document.getElementById('todayView');
+      const historyView = document.getElementById('historyView');
+      const viewTitle = document.getElementById('viewTitle');
+      const toggleBtn = document.getElementById('toggleHistoryBtn');
+      const progressBar = document.getElementById('progressBar');
+      
+      showingHistory = !showingHistory;
+      
+      if (showingHistory) {
+        // Fetch and load log entries from disk via IPC Bridge
+        if (window.electronAPI && window.electronAPI.readHistoryLog) {
+          window.electronAPI.readHistoryLog().then((result) => {
+            if (result && result.success) {
+              renderHistory(result.content);
+            } else {
+              console.error('Failed to load history logs:', result ? result.error : 'Unknown error');
+            }
+          });
+        }
+        
+        todayView.classList.remove('active');
+        historyView.classList.add('active');
+        viewTitle.textContent = 'History Log';
+        toggleBtn.style.color = '#00ffcc';
+        progressBar.style.display = 'none'; // Hide progress bar in history view
+      } else {
+        historyView.classList.remove('active');
+        todayView.classList.add('active');
+        viewTitle.textContent = 'Non-Negotiable Three';
+        toggleBtn.style.color = '';
+        progressBar.style.display = 'block'; // Show progress bar back in tasks view
+      }
+    }
+
+    /**
+     * Parses the raw log file content and renders them as styled card components
+     */
+    function renderHistory(rawText) {
+      const container = document.getElementById('historyContent');
+      container.innerHTML = '';
+      
+      if (!rawText || !rawText.trim()) {
+        container.innerHTML = '<div class="no-history">No history logs recorded yet.</div>';
+        return;
+      }
+
+      // Split raw entries separated by double newlines
+      const blocks = rawText.split('\n\n').filter(b => b.trim());
+      // Show newest items first (reverse chronological order)
+      blocks.reverse();
+
+      blocks.forEach((block) => {
+        const lines = block.split('\n').filter(l => l.trim());
+        if (lines.length === 0) return;
+
+        // Parse first line metadata: [YYYY-MM-DD] Completion: X/3
+        const metaLine = lines[0];
+        const dateMatch = metaLine.match(/\[(.*?)\]/);
+        const dateStr = dateMatch ? dateMatch[1] : 'Unknown Date';
+        const scoreMatch = metaLine.match(/Completion:\s*(\d\/\d)/);
+        const scoreStr = scoreMatch ? scoreMatch[1] : '0/3';
+
+        const card = document.createElement('div');
+        card.className = 'history-card';
+
+        let cardHTML = `
+          <div class="history-card-header">
+            <span class="history-date">${dateStr}</span>
+            <span class="history-score">${scoreStr} COMPLETED</span>
+          </div>
+          <div class="history-tasks">
+        `;
+
+        // Render remaining list lines: - [X] Task Text
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i];
+          const isCompleted = line.startsWith('- [X]');
+          const taskText = line.substring(5).trim();
+
+          cardHTML += `
+            <div class="history-task-item ${isCompleted ? 'completed' : ''}">
+              <span class="history-check">${isCompleted ? '✓' : '○'}</span>
+              <span class="history-task-text" title="${taskText}">${taskText}</span>
+            </div>
+          `;
+        }
+
+        cardHTML += '</div>';
+        card.innerHTML = cardHTML;
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * Serializes execution grid states to a flat local storage schema
+     */
+    function saveState() {
+      const state = {
+        t1: document.getElementById('text1').value,
+        c1: document.getElementById('check1').checked,
+        t2: document.getElementById('text2').value,
+        c2: document.getElementById('check2').checked,
+        t3: document.getElementById('text3').value,
+        c3: document.getElementById('check3').checked
+      };
+      
+      localStorage.setItem('nn3_state', JSON.stringify(state));
+      applyVisualState();
+    }
+
+    /**
+     * Loads execution grid states from local storage on initial render
+     */
+    function loadState() {
+      const saved = localStorage.getItem('nn3_state');
+      if (saved) {
+        try {
+          const state = JSON.parse(saved);
+          
+          document.getElementById('text1').value = state.t1 || '';
+          document.getElementById('text2').value = state.t2 || '';
+          document.getElementById('text3').value = state.t3 || '';
+          
+          document.getElementById('check1').checked = !!state.c1;
+          document.getElementById('check2').checked = !!state.c2;
+          document.getElementById('check3').checked = !!state.c3;
+        } catch (error) {
+          console.error('Error hydrating localStorage execution state:', error);
+        }
+      }
+      applyVisualState();
+    }
+
+    /**
+     * Applies strikethroughs, opacity shifts, and computes progress rates
+     */
+    function applyVisualState() {
+      let completedCount = 0;
+
+      for (let index = 1; index <= 3; index++) {
+        const checkbox = document.getElementById(`check${index}`);
+        const textInput = document.getElementById(`text${index}`);
+        const strikeLine = document.getElementById(`strike${index}`);
+        
+        if (checkbox.checked) {
+          textInput.classList.add('completed');
+          strikeLine.classList.add('completed');
+          completedCount++;
+        } else {
+          textInput.classList.remove('completed');
+          strikeLine.classList.remove('completed');
+        }
+      }
+
+      // Compute status percentage (thirds)
+      const progressPercent = Math.round((completedCount / 3) * 100);
+      document.getElementById('progressFill').style.width = `${progressPercent}%`;
+    }
+
+    /**
+     * Automatic transition detector: Appends yesterday's items to log file
+     * if the system detects a date shift.
+     */
+    function checkDateTransition() {
+      const lastOpened = localStorage.getItem('nn3_last_opened_date');
+      const now = new Date();
+      const currentDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      
+      // If run for the first time, establish starting baseline
+      if (!lastOpened) {
+        localStorage.setItem('nn3_last_opened_date', currentDateStr);
+        return;
+      }
+      
+      // Transition detected
+      if (lastOpened !== currentDateStr) {
+        const savedStateText = localStorage.getItem('nn3_state');
+        archiveYesterdayTasks(lastOpened, savedStateText);
+        localStorage.setItem('nn3_last_opened_date', currentDateStr);
+      }
+    }
+
+    /**
+     * Format and send yesterday's completion data through IPC bridge
+     */
+    function archiveYesterdayTasks(dateStr, savedStateText) {
+      if (!savedStateText) return;
+      try {
+        const state = JSON.parse(savedStateText);
+        
+        // Count checked milestones
+        const score = (state.c1 ? 1 : 0) + (state.c2 ? 1 : 0) + (state.c3 ? 1 : 0);
+        
+        // Build daily archive string template
+        const logLines = [
+          `[${dateStr}] Completion: ${score}/3`,
+          `- [${state.c1 ? 'X' : ' '}] ${state.t1.trim() || 'Untitled Objective'}`,
+          `- [${state.c2 ? 'X' : ' '}] ${state.t2.trim() || 'Untitled Objective'}`,
+          `- [${state.c3 ? 'X' : ' '}] ${state.t3.trim() || 'Untitled Objective'}`
+        ];
+        const logText = logLines.join('\n');
+        
+        if (window.electronAPI && window.electronAPI.writeHistoryLog) {
+          window.electronAPI.writeHistoryLog(logText).then((result) => {
+            if (result && result.success) {
+              console.log('Yesterday\'s status successfully logged to history_log.txt');
+              clearWorkspaceForNewDay();
+            } else {
+              console.error('Failed to write history log:', result ? result.error : 'Unknown error');
+            }
+          });
+        }
+      } catch (err) {
+        console.error('Failed to archive tasks:', err);
+      }
+    }
+
+    /**
+     * Resets inputs and checklists for the new day
+     */
+    function clearWorkspaceForNewDay() {
+      document.getElementById('text1').value = '';
+      document.getElementById('text2').value = '';
+      document.getElementById('text3').value = '';
+      
+      document.getElementById('check1').checked = false;
+      document.getElementById('check2').checked = false;
+      document.getElementById('check3').checked = false;
+      
+      saveState();
+
+      // Refresh history view if currently visible
+      if (showingHistory) {
+        if (window.electronAPI && window.electronAPI.readHistoryLog) {
+          window.electronAPI.readHistoryLog().then((result) => {
+            if (result && result.success) {
+              renderHistory(result.content);
+            }
+          });
+        }
+      }
+    }
+
+    // --- Boot & Global Event bindings ---
+
+    window.onload = () => {
+      // Hydrate state & verify date offsets
+      loadState();
+      checkDateTransition();
+      
+      // Perform date checking on background interval (low overhead: check once a minute)
+      setInterval(checkDateTransition, 60000);
+    };
+
+    // Forward hover notifications to main process for screen snapping transitions
+    window.addEventListener('mouseenter', () => {
+      if (window.electronAPI && window.electronAPI.setHoverState) {
+        window.electronAPI.setHoverState(true);
+      }
+    });
+
+    window.addEventListener('mouseleave', () => {
+      if (window.electronAPI && window.electronAPI.setHoverState) {
+        window.electronAPI.setHoverState(false);
+      }
+    });
+
+    // Listen to window-level click-through lock toggle events
+    if (window.electronAPI && window.electronAPI.onToggleLock) {
+      window.electronAPI.onToggleLock((isLocked) => {
+        const body = document.body;
+        const lockIndicator = document.getElementById('lockIndicator');
+        const headerTitle = document.querySelector('.header-title');
+        
+        if (isLocked) {
+          body.classList.add('locked-state');
+          lockIndicator.classList.add('visible');
+          if (headerTitle) headerTitle.style.opacity = '0.05';
+        } else {
+          body.classList.remove('locked-state');
+          lockIndicator.classList.remove('visible');
+          if (headerTitle) headerTitle.style.opacity = '1.0';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
